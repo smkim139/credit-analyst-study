@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>신용분석사 학습노트 &amp; AI 연동</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --soft: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --brand: #1e3a8a;
+      --brand-bg: #eff6ff;
+      --teal: #0f766e;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --rose: #be123c;
+      --rose-bg: #fff1f2;
+      --r-lg: 14px;
+      --r-md: 10px;
+      --r-sm: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 16px 80px;
+    }
+
+    .topbar {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .topbar p {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      padding: 7px 12px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--soft); }
+
+    button.primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    button.primary:hover { background: #172d6e; }
+
+    button.ai-btn {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* 왼쪽 목차 패널 */
+    .sidebar {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 12px;
+      position: sticky;
+      top: 14px;
+      max-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .part-bar {
+      display: flex;
+      gap: 4px;
+      background: var(--soft);
+      padding: 3px;
+      border-radius: var(--r-sm);
+    }
+
+    .part-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 6px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+    }
+
+    .part-btn.active {
+      background: var(--card);
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    input[type="search"],
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.85rem;
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 8px 10px;
+    }
+
+    .toc-list {
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .toc-group {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 10px 0 4px;
+      padding: 0 4px;
+    }
+
+    .toc-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 7px 9px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.82rem;
+      margin-bottom: 2px;
+    }
+
+    .toc-btn:hover { background: var(--soft); }
+
+    .toc-btn.active {
+      background: var(--brand-bg);
+      border-color: #bfdbfe;
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+      display: inline-block;
+    }
+
+    .pg {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* 오른쪽 메인 영역 */
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 16px 18px;
+    }
+
+    .ch-title {
+      margin: 2px 0 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 12px 0 10px;
+    }
+
+    .tab-btn {
+      background: var(--soft);
+      border-color: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
+    .tab-btn.active {
+      background: var(--brand-bg);
+      border-color: #bfdbfe;
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    textarea.note-area {
+      min-height: 150px;
+      line-height: 1.6;
+      resize: vertical;
+    }
+
+    .card-foot {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .saved-item {
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 12px 14px;
+      margin-top: 10px;
+      background: #fafbfc;
+    }
+
+    .saved-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--brand);
+      margin-bottom: 6px;
+    }
+
+    .saved-body {
+      white-space: pre-wrap;
+      font-size: 0.86rem;
+      color: var(--ink);
+    }
+
+    /* Gemini 핵심요약 & 질문 연동 박스 */
+    .ai-box {
+      border: 1px solid #99f6e4;
+      background: #f0fdfa;
+      border-radius: var(--r-lg);
+      padding: 16px 18px;
+    }
+
+    .ai-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+      color: var(--teal);
+      font-weight: 800;
+    }
+
+    .ai-answer {
+      margin-top: 10px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 12px 14px;
+      font-size: 0.86rem;
+      white-space: pre-wrap;
+      display: none;
+    }
+
+    .ai-answer.show { display: block; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #fff;
+      font-size: 0.82rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 999;
+    }
+
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1>신용분석사 단원별 노트 &amp; AI 연동</h1>
+        <p>왼쪽 목차를 누르면 해당 단원의 저장된 정리·문제풀이가 보이고, 현재 단원 내용으로 핵심요약·질문을 바로 연동할 수 있습니다.</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="exportBtn">JSON 백업 복사</button>
+        <button type="button" id="importBtn">JSON 불러오기</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- 왼쪽 목차 -->
+      <aside class="sidebar">
+        <div class="part-bar" id="partBar">
+          <button type="button" class="part-btn active" data-part="all">전체(49)</button>
+          <button type="button" class="part-btn" data-part="1">1부(31)</button>
+          <button type="button" class="part-btn" data-part="2">2부(18)</button>
+        </div>
+        <input type="search" id="tocFilter" placeholder="목차 검색..." />
+        <div class="toc-list" id="tocList"></div>
+      </aside>
+
+      <!-- 오른쪽 단원 내용 + 입력 + AI 핵심요약/질문 -->
+      <main class="main">
+        <section class="card">
+          <div id="pathLabel" style="font-size:0.75rem;color:var(--muted);"></div>
+          <h2 class="ch-title" id="chapterTitle"></h2>
+
+          <div class="tabs" id="fieldTabs">
+            <button type="button" class="tab-btn active" data-field="theory">이론 정리</button>
+            <button type="button" class="tab-btn" data-field="q1">1차 문제풀이</button>
+            <button type="button" class="tab-btn" data-field="q2">2차 문제풀이</button>
+          </div>
+
+          <textarea class="note-area" id="editorArea" placeholder="이 단원에 정리하거나 풀어본 내용을 입력하세요..."></textarea>
+
+          <div class="card-foot">
+            <span id="statusText" style="font-size:0.78rem;color:var(--muted);"></span>
+            <div class="btn-row">
+              <button type="button" id="clearBtn">비우기</button>
+              <button type="button" class="primary" id="saveBtn">이 단원에 저장</button>
+            </div>
+          </div>
+
+          <div id="savedView"></div>
+        </section>
+
+        <!-- 입력한 내용 기반 핵심요약 & 질문 연동 -->
+        <section class="ai-box">
+          <h3>핵심요약 &amp; 질문 연동 (현재 단원 노트 기준)</h3>
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">
+            Gemini API 키를 넣으면 브라우저에서 바로 답변을 받고, 키가 없어도 현재 단원 노트가 합쳐진 프롬프트를 한 번에 복사할 수 있습니다.
+          </div>
+          <input type="password" id="apiKeyInput" placeholder="Gemini API 키 (선택 · 미입력 시 프롬프트 복사 모드로 동작)" style="margin-bottom:8px;" />
+          <input type="text" id="questionInput" placeholder="예: 핵심 개념 5줄 요약해 줘 / 이 계산문제 함정 포인트 알려줘" style="margin-bottom:8px;" />
+          <div class="btn-row">
+            <button type="button" class="ai-btn" id="quickSummaryBtn">현재 단원 핵심요약</button>
+            <button type="button" class="ai-btn" id="askQuestionBtn">질문 보내기 / 프롬프트 복사</button>
+            <button type="button" id="copyPromptOnlyBtn">프롬프트만 복사</button>
+          </div>
+          <div class="ai-answer" id="aiAnswer"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SYLLABUS = [
+      { id: "p1-1-01", part: 1, section: "제1편 일반기업회계기준", chapter: "제1장 재무회계와 회계기준", page: "p.002" },
+      { id: "p1-1-02", part: 1, section: "제1편 일반기업회계기준", chapter: "제2장 재무회계 개념체계", page: "p.009" },
+      { id: "p1-1-03", part: 1, section: "제1편 일반기업회계기준", chapter: "제3장 재무제표", page: "p.029" },
+      { id: "p1-1-04", part: 1, section: "제1편 일반기업회계기준", chapter: "제4장 현금과 매출채권", page: "p.040" },
+      { id: "p1-1-05", part: 1, section: "제1편 일반기업회계기준", chapter: "제5장 재고자산", page: "p.060" },
+      { id: "p1-1-06", part: 1, section: "제1편 일반기업회계기준", chapter: "제6장 유가증권", page: "p.093" },
+      { id: "p1-1-07", part: 1, section: "제1편 일반기업회계기준", chapter: "제7장 유형자산", page: "p.114" },
+      { id: "p1-1-08", part: 1, section: "제1편 일반기업회계기준", chapter: "제8장 무형자산", page: "p.153" },
+      { id: "p1-1-09", part: 1, section: "제1편 일반기업회계기준", chapter: "제9장 금융부채", page: "p.169" },
+      { id: "p1-1-10", part: 1, section: "제1편 일반기업회계기준", chapter: "제10장 사채와 복합금융상품", page: "p.174" },
+      { id: "p1-1-11", part: 1, section: "제1편 일반기업회계기준", chapter: "제11장 채권채무조정", page: "p.202" },
+      { id: "p1-1-12", part: 1, section: "제1편 일반기업회계기준", chapter: "제12장 충당부채 및 보고기간후사건", page: "p.211" },
+      { id: "p1-1-13", part: 1, section: "제1편 일반기업회계기준", chapter: "제13장 종업원급여", page: "p.226" },
+      { id: "p1-1-14", part: 1, section: "제1편 일반기업회계기준", chapter: "제14장 자 본", page: "p.233" },
+      { id: "p1-1-15", part: 1, section: "제1편 일반기업회계기준", chapter: "제15장 수 익", page: "p.265" },
+      { id: "p1-1-16", part: 1, section: "제1편 일반기업회계기준", chapter: "제16장 주당이익", page: "p.286" },
+      { id: "p1-1-17", part: 1, section: "제1편 일반기업회계기준", chapter: "제17장 회계변경과 오류수정", page: "p.295" },
+      { id: "p1-1-18", part: 1, section: "제1편 일반기업회계기준", chapter: "제18장 감사보고서", page: "p.313" },
+      { id: "p1-2-01", part: 1, section: "제2편 기업결합회계", chapter: "제1장 지분법", page: "p.318" },
+      { id: "p1-2-02", part: 1, section: "제2편 기업결합회계", chapter: "제2장 연결회계의 기초", page: "p.334" },
+      { id: "p1-2-03", part: 1, section: "제2편 기업결합회계", chapter: "제3장 지배력 취득시점 분석", page: "p.350" },
+      { id: "p1-2-04", part: 1, section: "제2편 기업결합회계", chapter: "제4장 취득이후 연결재무제표의 작성", page: "p.357" },
+      { id: "p1-2-05", part: 1, section: "제2편 기업결합회계", chapter: "제5장 내부거래 시 분석", page: "p.362" },
+      { id: "p1-3-01", part: 1, section: "제3편 특수회계", chapter: "제1장 리스회계", page: "p.374" },
+      { id: "p1-3-02", part: 1, section: "제3편 특수회계", chapter: "제2장 외화환산회계", page: "p.395" },
+      { id: "p1-3-03", part: 1, section: "제3편 특수회계", chapter: "제3장 법인세회계", page: "p.403" },
+      { id: "p1-3-04", part: 1, section: "제3편 특수회계", chapter: "제4장 건설형 공사계약", page: "p.423" },
+      { id: "p1-4-01", part: 1, section: "부록 최종모의고사", chapter: "제1회 최종모의고사", page: "p.440" },
+      { id: "p1-4-02", part: 1, section: "부록 최종모의고사", chapter: "제2회 최종모의고사", page: "p.463" },
+      { id: "p1-4-03", part: 1, section: "부록 최종모의고사", chapter: "제3회 최종모의고사", page: "p.490" },
+      { id: "p1-4-04", part: 1, section: "부록 최종모의고사", chapter: "정답 및 해설", page: "p.515" },
+      { id: "p2-1-01", part: 2, section: "제1편 재무분석 · 핵심개념문제", chapter: "제1장 재무분석의 의미와 재무제표", page: "p.002" },
+      { id: "p2-1-02", part: 2, section: "제1편 재무분석 · 핵심개념문제", chapter: "제2장 재무분석 비율의 이해", page: "p.015" },
+      { id: "p2-1-03", part: 2, section: "제1편 재무분석 · 핵심개념문제", chapter: "제3장 재무분석을 활용한 종합적분석", page: "p.047" },
+      { id: "p2-1-04", part: 2, section: "제1편 재무분석 · 핵심개념문제", chapter: "출제예상문제", page: "p.058" },
+      { id: "p2-2-01", part: 2, section: "제2편 현금흐름분석 · 핵심개념문제", chapter: "제1장 현금흐름표의 기초 이해", page: "p.100" },
+      { id: "p2-2-02", part: 2, section: "제2편 현금흐름분석 · 핵심개념문제", chapter: "제2장 현금흐름표의 세부 작성내용분석", page: "p.110" },
+      { id: "p2-2-03", part: 2, section: "제2편 현금흐름분석 · 핵심개념문제", chapter: "제3장 현금흐름표 종합분석", page: "p.130" },
+      { id: "p2-2-04", part: 2, section: "제2편 현금흐름분석 · 핵심개념문제", chapter: "출제예상문제", page: "p.159" },
+      { id: "p2-3-01", part: 2, section: "제3편 시장환경분석 · 핵심개념문제", chapter: "제1장 경제 흐름을 이해하기 위한 기초 원리", page: "p.214" },
+      { id: "p2-3-02", part: 2, section: "제3편 시장환경분석 · 핵심개념문제", chapter: "제2장 경제지표와 지수의 해석", page: "p.228" },
+      { id: "p2-3-03", part: 2, section: "제3편 시장환경분석 · 핵심개념문제", chapter: "제3장 산업 및 기업분석", page: "p.238" },
+      { id: "p2-3-04", part: 2, section: "제3편 시장환경분석 · 핵심개념문제", chapter: "출제예상문제", page: "p.253" },
+      { id: "p2-4-01", part: 2, section: "제4편 신용평가 종합사례", chapter: "제1회 종합문제", page: "p.294" },
+      { id: "p2-4-02", part: 2, section: "제4편 신용평가 종합사례", chapter: "제2회 종합문제", page: "p.306" },
+      { id: "p2-5-01", part: 2, section: "부록 최종모의고사", chapter: "제1회 최종모의고사", page: "p.318" },
+      { id: "p2-5-02", part: 2, section: "부록 최종모의고사", chapter: "제2회 최종모의고사", page: "p.348" },
+      { id: "p2-5-03", part: 2, section: "부록 최종모의고사", chapter: "제3회 최종모의고사", page: "p.379" },
+      { id: "p2-5-04", part: 2, section: "부록 최종모의고사", chapter: "정답 및 해설", page: "p.410" }
+    ];
+
+    const STORE_KEY = "credit_analyst_note_ai_v1";
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          part: parsed.part || "all",
+          chapterId: parsed.chapterId || "p1-1-02",
+          field: parsed.field || "theory",
+          filterText: parsed.filterText || "",
+          chapters: parsed.chapters || {}
+        };
+      } catch {
+        return { part: "all", chapterId: "p1-1-02", field: "theory", filterText: "", chapters: {} };
+      }
+    }
+
+    let db = loadData();
+
+    function saveStorage() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(db));
+    }
+
+    function getChapterNote(id) {
+      if (!db.chapters[id]) db.chapters[id] = { theory: "", q1: "", q2: "" };
+      return db.chapters[id];
+    }
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function renderToc() {
+      const q = db.filterText.trim().toLowerCase();
+      const list = SYLLABUS.filter(ch => {
+        if (db.part !== "all" && String(ch.part) !== db.part) return false;
+        if (!q) return true;
+        return ch.chapter.toLowerCase().includes(q) || ch.section.toLowerCase().includes(q);
+      });
+
+      const groups = [];
+      const map = new Map();
+      list.forEach(ch => {
+        const key = `${ch.part}-${ch.section}`;
+        if (!map.has(key)) {
+          map.set(key, []);
+          groups.push({ part: ch.part, section: ch.section, items: map.get(key) });
+        }
+        map.get(key).push(ch);
+      });
+
+      document.getElementById("tocList").innerHTML = groups.map(g => `
+        <div class="toc-group">${g.part}부 · ${esc(g.section)}</div>
+        ${g.items.map(ch => {
+          const n = getChapterNote(ch.id);
+          const hasNote = Boolean(n.theory.trim() || n.q1.trim() || n.q2.trim());
+          const activeClass = ch.id === db.chapterId ? "active" : "";
+          return `
+            <button type="button" class="toc-btn ${activeClass}" data-id="${ch.id}">
+              <span>${esc(ch.chapter)}</span>
+              <span style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                ${hasNote ? '<span class="badge-dot" title="작성된 내용 있음"></span>' : ""}
+                <span class="pg">${esc(ch.page)}</span>
+              </span>
+            </button>
+          `;
+        }).join("")}
+      `).join("") || '<div style="padding:14px;color:var(--muted);font-size:0.8rem;">검색 결과가 없습니다.</div>';
+
+      document.querySelectorAll(".toc-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          db.chapterId = btn.dataset.id;
+          saveStorage();
+          renderAll();
+        });
+      });
+    }
+
+    function renderMain() {
+      const ch = SYLLABUS.find(x => x.id === db.chapterId) || SYLLABUS[0];
+      db.chapterId = ch.id;
+      const n = getChapterNote(ch.id);
+
+      document.getElementById("pathLabel").textContent = `${ch.part}부 · ${ch.section} (${ch.page})`;
+      document.getElementById("chapterTitle").textContent = ch.chapter;
+
+      document.querySelectorAll("#fieldTabs .tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.field === db.field);
+      });
+
+      document.getElementById("editorArea").value = n[db.field] || "";
+      document.getElementById("statusText").textContent =
+        `이론 ${n.theory.trim().length}자 · 1차 ${n.q1.trim().length}자 · 2차 ${n.q2.trim().length}자`;
+
+      const blocks = [
+        { label: "이론 정리", text: n.theory },
+        { label: "1차 문제풀이", text: n.q1 },
+        { label: "2차 문제풀이", text: n.q2 }
+      ].filter(b => b.text.trim().length > 0);
+
+      document.getElementById("savedView").innerHTML = blocks.length
+        ? blocks.map(b => `
+            <div class="saved-item">
+              <div class="saved-item-head"><span>${esc(b.label)}</span></div>
+              <div class="saved-body">${esc(b.text)}</div>
+            </div>
+          `).join("")
+        : '<div style="margin-top:12px;padding:18px;text-align:center;color:var(--muted);font-size:0.82rem;border:1px dashed var(--line);border-radius:10px;">아직 이 단원에 저장된 내용이 없습니다. 위 입력창에 내용을 적고 [이 단원에 저장]을 눌러보세요.</div>';
+    }
+
+    function buildPrompt(customInstruction) {
+      const ch = SYLLABUS.find(x => x.id === db.chapterId) || SYLLABUS[0];
+      const n = getChapterNote(ch.id);
+      const combined = [
+        n.theory.trim() ? `[이론 정리]\n${n.theory.trim()}` : "",
+        n.q1.trim() ? `[1차 문제풀이]\n${n.q1.trim()}` : "",
+        n.q2.trim() ? `[2차 문제풀이]\n${n.q2.trim()}` : ""
+      ].filter(Boolean).join("\n\n");
+
+      return [
+        `단원: ${ch.part}부 · ${ch.section} · ${ch.chapter} (${ch.page})`,
+        `요청: ${customInstruction}`,
+        "",
+        "=== 내가 입력/정리한 내용 ===",
+        combined || "(아직 이 단원에 입력된 내용이 없습니다. 단원명 기준으로 핵심 개념을 정리해 주세요.)"
+      ].join("\n");
+    }
+
+    async function callGeminiOrCopy(instruction) {
+      const prompt = buildPrompt(instruction);
+      const apiKey = document.getElementById("apiKeyInput").value.trim();
+      const ansEl = document.getElementById("aiAnswer");
+
+      if (!apiKey) {
+        try { await navigator.clipboard.writeText(prompt); } catch {}
+        ansEl.classList.add("show");
+        ansEl.textContent = "API 키 미입력 상태라 현재 단원 노트가 포함된 프롬프트를 클립보드에 복사했습니다. 채팅창에 바로 붙여넣어 주세요:\n\n" + prompt;
+        showToast("프롬프트를 복사했습니다.");
+        return;
+      }
+
+      ansEl.classList.add("show");
+      ansEl.textContent = "응답을 생성하는 중입니다...";
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "응답 텍스트를 불러오지 못했습니다.";
+        ansEl.textContent = reply;
+      } catch (err) {
+        ansEl.textContent = "요청 중 오류가 발생했습니다: " + err.message;
+      }
+    }
+
+    function renderAll() {
+      document.querySelectorAll("#partBar .part-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.part === db.part);
+      });
+      document.getElementById("tocFilter").value = db.filterText;
+      renderToc();
+      renderMain();
+    }
+
+    document.querySelectorAll("#partBar .part-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        db.part = btn.dataset.part;
+        saveStorage();
+        renderAll();
+      });
+    });
+
+    document.getElementById("tocFilter").addEventListener("input", e => {
+      db.filterText = e.target.value;
+      saveStorage();
+      renderToc();
+    });
+
+    document.querySelectorAll("#fieldTabs .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        db.field = btn.dataset.field;
+        saveStorage();
+        renderMain();
+      });
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const ch = SYLLABUS.find(x => x.id === db.chapterId) || SYLLABUS[0];
+      const n = getChapterNote(ch.id);
+      n[db.field] = document.getElementById("editorArea").value;
+      saveStorage();
+      renderToc();
+      renderMain();
+      showToast(`${ch.chapter} 내용이 저장되었습니다.`);
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      document.getElementById("editorArea").value = "";
+    });
+
+    document.getElementById("quickSummaryBtn").addEventListener("click", () => {
+      callGeminiOrCopy("내가 입력한 이론 정리와 문제풀이 내용을 바탕으로 시험 대비 핵심요약을 구조화해서 정리해 줘.");
+    });
+
+    document.getElementById("askQuestionBtn").addEventListener("click", () => {
+      const q = document.getElementById("questionInput").value.trim() || "입력한 내용 중 헷갈리기 쉬운 핵심 포인트와 예상 함정을 알려줘.";
+      callGeminiOrCopy(q);
+    });
+
+    document.getElementById("copyPromptOnlyBtn").addEventListener("click", async () => {
+      const q = document.getElementById("questionInput").value.trim() || "현재 단원 내용 핵심요약 및 질문 답변";
+      const prompt = buildPrompt(q);
+      try { await navigator.clipboard.writeText(prompt); } catch {}
+      showToast("현재 단원 프롬프트를 복사했습니다.");
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", async () => {
+      const txt = JSON.stringify(db, null, 2);
+      try { await navigator.clipboard.writeText(txt); } catch {}
+      showToast("JSON 백업을 복사했습니다.");
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      const raw = prompt("백업 JSON을 붙여넣으세요:");
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        db = Object.assign(db, parsed, { chapters: parsed.chapters || {} });
+        saveStorage();
+        renderAll();
+        showToast("JSON 데이터를 불러왔습니다.");
+      } catch {
+        showToast("올바른 JSON 형식이 아닙니다.");
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
