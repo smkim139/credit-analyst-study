@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>신용분석사 학습노트 &amp; Gemini API 연동</title>
+  <title>Credit Analyst Study Note &amp; Gemini API</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -258,7 +258,6 @@
       font-weight: 700;
     }
 
-    /* 입력 매뉴얼 아코디언 */
     .manual-box {
       border: 1px solid var(--line);
       border-radius: var(--r-md);
@@ -288,7 +287,7 @@
       color: #334155;
     }
 
-    .manual-body.open { display: block; }
+    .manual-body.open { display: block !important; }
 
     .manual-body table {
       width: 100%;
@@ -328,7 +327,6 @@
       gap: 8px;
     }
 
-    /* 파싱된 이론 계층 & 문제 카드 */
     .saved-section { margin-top: 14px; }
 
     .part-block {
@@ -415,7 +413,6 @@
       color: var(--amber);
     }
 
-    /* Gemini API 키 연동 패널 */
     .ai-box {
       border: 1px solid #99f6e4;
       background: var(--teal-bg);
@@ -489,7 +486,7 @@
   <div class="wrap">
     <header class="topbar">
       <div>
-        <h1>신용분석사 학습노트 &amp; Gemini API 연동</h1>
+        <h1>Credit Analyst Study Note &amp; Gemini API</h1>
         <p>왼쪽 목차 클릭 시 단원별 저장 내용 표시 · 입력 매뉴얼 기반 자동 파싱 · Gemini API 키 직결 요약/질문</p>
       </div>
       <div class="btn-row">
@@ -509,7 +506,7 @@
         <div class="toc-list" id="tocList"></div>
       </aside>
 
-      <main class="main">
+      <main class="main" id="mainWorkspace">
         <section class="card">
           <div id="pathLabel" style="font-size:0.75rem;color:var(--muted);"></div>
           <h2 class="ch-title" id="chapterTitle"></h2>
@@ -521,7 +518,7 @@
           </div>
 
           <div class="manual-box">
-            <button type="button" class="manual-toggle" id="manualToggleBtn">
+            <button type="button" class="manual-toggle" id="manualToggleBtn" onclick="toggleManual()">
               <span>📘 내용 및 문제 입력 매뉴얼 (클릭하여 펼치기/접기)</span>
               <span id="manualArrow">▲</span>
             </button>
@@ -687,6 +684,13 @@
       toast._t = setTimeout(() => el.classList.remove("show"), 1800);
     }
 
+    function toggleManual() {
+      const body = document.getElementById("manualBody");
+      const arrow = document.getElementById("manualArrow");
+      const isOpen = body.classList.toggle("open");
+      arrow.textContent = isOpen ? "▲" : "▼";
+    }
+
     function parseTheory(raw) {
       const lines = String(raw || "").split(/\r?\n/);
       const parts = [];
@@ -820,6 +824,8 @@
           db.chapterId = btn.dataset.id;
           saveDb();
           renderAll();
+          const target = document.getElementById("mainWorkspace");
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
         });
       });
     }
@@ -845,10 +851,32 @@
       `).join("") : "";
 
       const allProbs = [...parseProblems(n.q1, "1차", ch), ...parseProblems(n.q2, "2차", ch)];
-      const starredCount = allProbs.filter(item => Boolean(db.stars[`${item.chapterId}::${item.round}::${item.title}`])).length;
-      const probs = db.onlyStarred
-        ? allProbs.filter(item => Boolean(db.stars[`${item.chapterId}::${item.round}::${item.title}`]))
-        : allProbs;
+      const starredProbs = allProbs.filter(item => Boolean(db.stars[`${item.chapterId}::${item.round}::${item.title}`]));
+      const starredCount = starredProbs.length;
+
+      const reviewBoxHtml = starredCount ? `
+        <div id="reviewProblemsSection" class="part-block" style="border-color:#f59e0b;background:#fffdf7;margin-top:10px;">
+          <div class="part-title" style="color:var(--amber);">★ 다시 볼 문제 (${starredCount}개)</div>
+          ${starredProbs.map(item => {
+            const key = `${item.chapterId}::${item.round}::${item.title}`;
+            return `
+              <div class="q-card starred">
+                <div class="q-head">
+                  <div>
+                    <span class="q-title">${esc(item.title)}</span>
+                    <span class="q-tag ${item.isCalc ? "calc" : "gen"}">${item.isCalc ? "계산문제" : "일반"}</span>
+                    <span class="q-tag round">${esc(item.round)}</span>
+                  </div>
+                  <button type="button" class="star-btn on" data-sk="${esc(key)}">★ 다시 볼 문제</button>
+                </div>
+                ${item.bullets.map(b => `<div class="b-line b-2">${esc(b)}</div>`).join("")}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      ` : `<div id="reviewProblemsSection"></div>`;
+
+      const probs = db.onlyStarred ? starredProbs : allProbs;
       const filterBarHtml = allProbs.length ? `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px;flex-wrap:wrap;">
           <span style="font-size:0.78rem;color:var(--muted);">문제 총 ${allProbs.length}개 · 다시 볼 문제 <strong>${starredCount}</strong>개</span>
@@ -876,11 +904,11 @@
       }).join("");
 
       const out = document.getElementById("savedView");
-      if (!theoryHtml && !probsHtml) {
+      if (!theoryHtml && !probsHtml && !starredCount) {
         out.innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:0.82rem;border:1px dashed var(--line);border-radius:10px;">이 단원에 저장된 정리/문제가 없습니다. 위 입력창에 원문을 넣고 저장해 보세요.</div>';
         return;
       }
-      out.innerHTML = `${theoryHtml}${probsHtml}`;
+      out.innerHTML = `${theoryHtml}${probsHtml}${reviewBoxHtml}`;
 
       const filterBtn = out.querySelector("#toggleOnlyStarredBtn");
       if (filterBtn) {
@@ -893,11 +921,19 @@
       out.querySelectorAll(".star-btn[data-sk]").forEach(btn => {
         btn.addEventListener("click", () => {
           const k = btn.dataset.sk;
-          db.stars[k] = !db.stars[k];
-          if (!db.stars[k]) delete db.stars[k];
+          const willStar = !db.stars[k];
+          if (willStar) {
+            db.stars[k] = true;
+          } else {
+            delete db.stars[k];
+          }
           saveDb();
           renderSavedContent(ch, n);
-          toast(db.stars[k] ? "다시 볼 문제로 표시했습니다." : "다시 볼 문제 표시를 해제했습니다.");
+          toast(willStar ? "다시 볼 문제로 이동했습니다." : "다시 볼 문제에서 해제했습니다.");
+          if (willStar) {
+            const sec = document.getElementById("reviewProblemsSection");
+            if (sec) sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
         });
       });
     }
@@ -996,11 +1032,6 @@
 
     document.querySelectorAll("#fieldTabs .tab-btn").forEach(btn => {
       btn.addEventListener("click", () => { db.field = btn.dataset.field; saveDb(); renderMain(); });
-    });
-
-    document.getElementById("manualToggleBtn").addEventListener("click", () => {
-      const open = document.getElementById("manualBody").classList.toggle("open");
-      document.getElementById("manualArrow").textContent = open ? "▲" : "▼";
     });
 
     document.getElementById("clearBtn").addEventListener("click", () => {
