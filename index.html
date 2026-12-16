@@ -116,7 +116,7 @@
       padding: 12px;
       position: sticky;
       top: 14px;
-      max-height: calc(100vh - 32px);
+      min-height: 460px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -167,6 +167,7 @@
     }
 
     .toc-list {
+      max-height: 540px;
       overflow-y: auto;
       padding-right: 2px;
     }
@@ -257,6 +258,7 @@
       font-weight: 700;
     }
 
+    /* 입력 매뉴얼 아코디언 */
     .manual-box {
       border: 1px solid var(--line);
       border-radius: var(--r-md);
@@ -326,6 +328,7 @@
       gap: 8px;
     }
 
+    /* 파싱된 이론 계층 & 문제 카드 */
     .saved-section { margin-top: 14px; }
 
     .part-block {
@@ -412,6 +415,7 @@
       color: var(--amber);
     }
 
+    /* Gemini API 키 연동 패널 */
     .ai-box {
       border: 1px solid #99f6e4;
       background: var(--teal-bg);
@@ -476,7 +480,8 @@
 
     @media (max-width: 880px) {
       .layout { grid-template-columns: 1fr; }
-      .sidebar { position: static; max-height: 260px; }
+      .sidebar { position: static; min-height: auto; }
+      .toc-list { max-height: 260px; }
     }
   </style>
 </head>
@@ -518,9 +523,9 @@
           <div class="manual-box">
             <button type="button" class="manual-toggle" id="manualToggleBtn">
               <span>📘 내용 및 문제 입력 매뉴얼 (클릭하여 펼치기/접기)</span>
-              <span id="manualArrow">▼</span>
+              <span id="manualArrow">▲</span>
             </button>
-            <div class="manual-body" id="manualBody">
+            <div class="manual-body open" id="manualBody">
               <strong>1. 이론 정리 입력 규칙</strong>
               <div>• 부 구분: <code>제 1 부</code>, <code>제 2 부</code>, <code>1 부</code>, <code>PART 1</code> 등으로 시작하면 대분류 블록으로 분리</div>
               <table>
@@ -623,4 +628,440 @@
       { id: "p2-2-03", part: 2, section: "제2편 현금흐름분석 · 핵심개념문제", chapter: "제3장 현금흐름표 종합분석", page: "p.130" },
       { id: "p2-2-04", part: 2, section: "제2편 현금흐름분석 · 핵심개념문제", chapter: "출제예상문제", page: "p.159" },
       { id: "p2-3-01", part: 2, section: "제3편 시장환경분석 · 핵심개념문제", chapter: "제1장 경제 흐름을 이해하기 위한 기초 원리", page: "p.214" },
-      { id: "p2-3-02", part: 2, section: "제3편 시장환경분석 · 핵심개념문제", chapter: "제2장 경제지표와
+      { id: "p2-3-02", part: 2, section: "제3편 시장환경분석 · 핵심개념문제", chapter: "제2장 경제지표와 지수의 해석", page: "p.228" },
+      { id: "p2-3-03", part: 2, section: "제3편 시장환경분석 · 핵심개념문제", chapter: "제3장 산업 및 기업분석", page: "p.238" },
+      { id: "p2-3-04", part: 2, section: "제3편 시장환경분석 · 핵심개념문제", chapter: "출제예상문제", page: "p.253" },
+      { id: "p2-4-01", part: 2, section: "제4편 신용평가 종합사례", chapter: "제1회 종합문제", page: "p.294" },
+      { id: "p2-4-02", part: 2, section: "제4편 신용평가 종합사례", chapter: "제2회 종합문제", page: "p.306" },
+      { id: "p2-5-01", part: 2, section: "부록 최종모의고사", chapter: "제1회 최종모의고사", page: "p.318" },
+      { id: "p2-5-02", part: 2, section: "부록 최종모의고사", chapter: "제2회 최종모의고사", page: "p.348" },
+      { id: "p2-5-03", part: 2, section: "부록 최종모의고사", chapter: "제3회 최종모의고사", page: "p.379" },
+      { id: "p2-5-04", part: 2, section: "부록 최종모의고사", chapter: "정답 및 해설", page: "p.410" }
+    ];
+
+    const STORE_KEY = "credit_analyst_gemini_key_v1";
+
+    function loadDb() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        const p = raw ? JSON.parse(raw) : {};
+        return {
+          part: p.part || "all",
+          chapterId: p.chapterId || "p1-1-02",
+          field: p.field || "theory",
+          filterText: p.filterText || "",
+          apiKey: p.apiKey || "",
+          onlyStarred: Boolean(p.onlyStarred),
+          stars: p.stars || {},
+          chapters: p.chapters || {}
+        };
+      } catch {
+        return { part: "all", chapterId: "p1-1-02", field: "theory", filterText: "", apiKey: "", onlyStarred: false, stars: {}, chapters: {} };
+      }
+    }
+
+    let db = loadDb();
+
+    function saveDb() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(db));
+    }
+
+    function getNote(id) {
+      if (!db.chapters[id]) db.chapters[id] = { theory: "", q1: "", q2: "" };
+      return db.chapters[id];
+    }
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function parseTheory(raw) {
+      const lines = String(raw || "").split(/\r?\n/);
+      const parts = [];
+      let curPart = { title: "이론 정리", h1s: [] };
+      let curH1 = null, curH2 = null, curH3 = null;
+
+      function ensurePart() {
+        if (!parts.length && !curPart.h1s.length) parts.push(curPart);
+        return parts[parts.length - 1] || curPart;
+      }
+      function ensureH1() {
+        const p = ensurePart();
+        if (!curH1) { curH1 = { title: "핵심 내용", h2s: [], lines: [] }; p.h1s.push(curH1); }
+        return curH1;
+      }
+      function ensureH2() {
+        const h1 = ensureH1();
+        if (!curH2) { curH2 = { title: "", h3s: [], lines: [] }; h1.h2s.push(curH2); }
+        return curH2;
+      }
+
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t) continue;
+
+        if (/^(제\s*\d+\s*부|\d+\s*부|PART\s*\d+)/i.test(t)) {
+          curPart = { title: t, h1s: [] };
+          parts.push(curPart);
+          curH1 = null; curH2 = null; curH3 = null;
+          continue;
+        }
+        if (/^(제\s*\d+\s*[장편]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.|\d+\.|【.+】|#\s)/.test(t)) {
+          ensurePart();
+          curH1 = { title: t.replace(/^#\s*/, ""), h2s: [], lines: [] };
+          curPart.h1s.push(curH1);
+          curH2 = null; curH3 = null;
+          continue;
+        }
+        if (/^(제\s*\d+\s*[절관]|가\.|나\.|다\.|라\.|마\.|##\s)/.test(t)) {
+          ensureH1();
+          curH2 = { title: t.replace(/^##\s*/, ""), h3s: [], lines: [] };
+          curH1.h2s.push(curH2);
+          curH3 = null;
+          continue;
+        }
+        if (/^([ㅁ□■▢▣]|\(\d+\)|\([가나다라마바사아자차카타파하]\)|\d+\)|[가나다라마바사아자차카타파하]\)|###\s)/.test(t)) {
+          ensureH2();
+          curH3 = { title: t.replace(/^###\s*/, ""), lines: [] };
+          curH2.h3s.push(curH3);
+          continue;
+        }
+
+        let lv = 1;
+        let text = t;
+        const sp = line.match(/^\s*/)[0].length;
+        if (/^(※|참고|비고)\b/.test(t) || sp >= 8) lv = 5;
+        else if (/^[㉠-㉯ㄱ-ㅎ]\)/.test(t) || sp >= 6) lv = 4;
+        else if (/^[①-⑳]/.test(t) || sp >= 4) lv = 3;
+        else if (/^[-·•▪▫\*]/.test(t) || sp >= 2) lv = 2;
+        else if (/^[ㅇ○●◯⚪]\s*/.test(t)) { lv = 1; text = t.replace(/^[ㅇ○●◯⚪]\s*/, ""); }
+
+        (curH3 ? curH3.lines : ensureH2().lines).push({ lv, text });
+      }
+      if (!parts.length && curPart.h1s.length) parts.push(curPart);
+      return parts;
+    }
+
+    function parseProblems(raw, roundLabel, ch) {
+      const lines = String(raw || "").split(/\r?\n/);
+      let started = false;
+      const list = [];
+      let cur = null;
+
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t) continue;
+        if (/^[□ㅁ]\s*/.test(t)) {
+          started = true;
+          const title = t.replace(/^[□ㅁ]\s*/, "").trim();
+          cur = {
+            title,
+            isCalc: /\[계산문제\]|계산/.test(title),
+            round: roundLabel,
+            chapterId: ch.id,
+            bullets: []
+          };
+          list.push(cur);
+          continue;
+        }
+        if (!started || !cur) continue;
+        cur.bullets.push(t);
+      }
+      return list;
+    }
+
+    function renderToc() {
+      const q = db.filterText.trim().toLowerCase();
+      const filtered = SYLLABUS.filter(ch => {
+        if (db.part !== "all" && String(ch.part) !== db.part) return false;
+        if (!q) return true;
+        return ch.chapter.toLowerCase().includes(q) || ch.section.toLowerCase().includes(q);
+      });
+
+      const groups = [];
+      const map = new Map();
+      filtered.forEach(ch => {
+        const k = `${ch.part}-${ch.section}`;
+        if (!map.has(k)) { map.set(k, []); groups.push({ part: ch.part, section: ch.section, items: map.get(k) }); }
+        map.get(k).push(ch);
+      });
+
+      document.getElementById("tocList").innerHTML = groups.map(g => `
+        <div class="toc-group">${g.part}부 · ${esc(g.section)}</div>
+        ${g.items.map(ch => {
+          const n = getNote(ch.id);
+          const has = Boolean(n.theory.trim() || n.q1.trim() || n.q2.trim());
+          return `
+            <button type="button" class="toc-btn ${ch.id === db.chapterId ? "active" : ""}" data-id="${ch.id}">
+              <span>${esc(ch.chapter)}</span>
+              <span style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                ${has ? '<span class="badge-dot"></span>' : ""}
+                <span class="pg">${esc(ch.page)}</span>
+              </span>
+            </button>
+          `;
+        }).join("")}
+      `).join("") || '<div style="padding:14px;color:var(--muted);font-size:0.8rem;">일치하는 단원이 없습니다.</div>';
+
+      document.querySelectorAll(".toc-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          db.chapterId = btn.dataset.id;
+          saveDb();
+          renderAll();
+        });
+      });
+    }
+
+    function renderSavedContent(ch, n) {
+      const parts = parseTheory(n.theory);
+      const theoryHtml = n.theory.trim() ? parts.map(p => `
+        <div class="part-block">
+          <div class="part-title">${esc(p.title)}</div>
+          ${p.h1s.map(h1 => `
+            <div class="h1-t">${esc(h1.title)}</div>
+            ${h1.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
+            ${h1.h2s.map(h2 => `
+              ${h2.title ? `<div class="h2-t">${esc(h2.title)}</div>` : ""}
+              ${h2.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
+              ${h2.h3s.map(h3 => `
+                ${h3.title ? `<div class="h3-t">${esc(h3.title)}</div>` : ""}
+                ${h3.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
+              `).join("")}
+            `).join("")}
+          `).join("")}
+        </div>
+      `).join("") : "";
+
+      const allProbs = [...parseProblems(n.q1, "1차", ch), ...parseProblems(n.q2, "2차", ch)];
+      const starredCount = allProbs.filter(item => Boolean(db.stars[`${item.chapterId}::${item.round}::${item.title}`])).length;
+      const probs = db.onlyStarred
+        ? allProbs.filter(item => Boolean(db.stars[`${item.chapterId}::${item.round}::${item.title}`]))
+        : allProbs;
+      const filterBarHtml = allProbs.length ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px;flex-wrap:wrap;">
+          <span style="font-size:0.78rem;color:var(--muted);">문제 총 ${allProbs.length}개 · 다시 볼 문제 <strong>${starredCount}</strong>개</span>
+          <button type="button" class="star-btn ${db.onlyStarred ? "on" : ""}" id="toggleOnlyStarredBtn">
+            ${db.onlyStarred ? "★ 다시 볼 문제만 보는 중 (전체 보기)" : "☆ 다시 볼 문제만 필터"}
+          </button>
+        </div>
+      ` : "";
+      const probsHtml = filterBarHtml + probs.map(item => {
+        const key = `${item.chapterId}::${item.round}::${item.title}`;
+        const on = Boolean(db.stars[key]);
+        return `
+          <div class="q-card ${on ? "starred" : ""}">
+            <div class="q-head">
+              <div>
+                <span class="q-title">${esc(item.title)}</span>
+                <span class="q-tag ${item.isCalc ? "calc" : "gen"}">${item.isCalc ? "계산문제" : "일반"}</span>
+                <span class="q-tag round">${esc(item.round)}</span>
+              </div>
+              <button type="button" class="star-btn ${on ? "on" : ""}" data-sk="${esc(key)}">${on ? "★ 다시 볼 문제" : "☆ 다시 볼 표시"}</button>
+            </div>
+            ${item.bullets.map(b => `<div class="b-line b-2">${esc(b)}</div>`).join("")}
+          </div>
+        `;
+      }).join("");
+
+      const out = document.getElementById("savedView");
+      if (!theoryHtml && !probsHtml) {
+        out.innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:0.82rem;border:1px dashed var(--line);border-radius:10px;">이 단원에 저장된 정리/문제가 없습니다. 위 입력창에 원문을 넣고 저장해 보세요.</div>';
+        return;
+      }
+      out.innerHTML = `${theoryHtml}${probsHtml}`;
+
+      const filterBtn = out.querySelector("#toggleOnlyStarredBtn");
+      if (filterBtn) {
+        filterBtn.addEventListener("click", () => {
+          db.onlyStarred = !db.onlyStarred;
+          saveDb();
+          renderSavedContent(ch, n);
+        });
+      }
+      out.querySelectorAll(".star-btn[data-sk]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.sk;
+          db.stars[k] = !db.stars[k];
+          if (!db.stars[k]) delete db.stars[k];
+          saveDb();
+          renderSavedContent(ch, n);
+          toast(db.stars[k] ? "다시 볼 문제로 표시했습니다." : "다시 볼 문제 표시를 해제했습니다.");
+        });
+      });
+    }
+
+    function renderMain() {
+      const ch = SYLLABUS.find(x => x.id === db.chapterId) || SYLLABUS[0];
+      db.chapterId = ch.id;
+      const n = getNote(ch.id);
+
+      document.getElementById("pathLabel").textContent = `${ch.part}부 · ${ch.section} (${ch.page})`;
+      document.getElementById("chapterTitle").textContent = ch.chapter;
+
+      document.querySelectorAll("#fieldTabs .tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.field === db.field);
+      });
+
+      document.getElementById("editorArea").value = n[db.field] || "";
+      document.getElementById("statusText").textContent =
+        `이론 ${n.theory.trim().length}자 · 1차 ${n.q1.trim().length}자 · 2차 ${n.q2.trim().length}자`;
+
+      renderSavedContent(ch, n);
+    }
+
+    function updateKeyUi() {
+      document.getElementById("apiKeyInput").value = db.apiKey || "";
+      document.getElementById("keyStatus").textContent = db.apiKey
+        ? `API 키 상태: 등록됨 (${db.apiKey.slice(0, 6)}...)`
+        : "API 키 상태: 미등록 (Gemini API 키를 입력하고 저장하세요)";
+    }
+
+    async function askGemini(instruction) {
+      const apiKey = (document.getElementById("apiKeyInput").value || db.apiKey || "").trim();
+      const ansEl = document.getElementById("aiAnswer");
+      ansEl.classList.add("show");
+
+      if (!apiKey) {
+        ansEl.textContent = "Gemini API 키가 입력되어 있지 않습니다. 위에 API 키를 입력한 뒤 다시 시도해 주세요.";
+        return;
+      }
+
+      const ch = SYLLABUS.find(x => x.id === db.chapterId) || SYLLABUS[0];
+      const n = getNote(ch.id);
+      const noteBody = [
+        n.theory.trim() ? `[이론 정리]\n${n.theory.trim()}` : "",
+        n.q1.trim() ? `[1차 문제풀이]\n${n.q1.trim()}` : "",
+        n.q2.trim() ? `[2차 문제풀이]\n${n.q2.trim()}` : ""
+      ].filter(Boolean).join("\n\n");
+
+      const prompt = [
+        `단원: ${ch.part}부 · ${ch.section} · ${ch.chapter} (${ch.page})`,
+        `요청사항: ${instruction}`,
+        "",
+        "[단원 노트 내용]",
+        noteBody || "(아직 입력된 노트가 없으므로 단원명 기준으로 핵심 개념을 정리해 주세요.)"
+      ].join("\n");
+
+      ansEl.textContent = "Gemini에 요청 중입니다...";
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          ansEl.textContent = `API 오류 (${res.status}): ${data?.error?.message || "요청 실패"}`;
+          return;
+        }
+        ansEl.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || "응답 내용이 비어 있습니다.";
+      } catch (err) {
+        ansEl.textContent = `네트워크/호출 오류: ${err.message}`;
+      }
+    }
+
+    function renderAll() {
+      document.querySelectorAll("#partBar .part-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.part === db.part);
+      });
+      document.getElementById("tocFilter").value = db.filterText;
+      updateKeyUi();
+      renderToc();
+      renderMain();
+    }
+
+    document.querySelectorAll("#partBar .part-btn").forEach(btn => {
+      btn.addEventListener("click", () => { db.part = btn.dataset.part; saveDb(); renderAll(); });
+    });
+
+    document.getElementById("tocFilter").addEventListener("input", e => {
+      db.filterText = e.target.value; saveDb(); renderToc();
+    });
+
+    document.querySelectorAll("#fieldTabs .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => { db.field = btn.dataset.field; saveDb(); renderMain(); });
+    });
+
+    document.getElementById("manualToggleBtn").addEventListener("click", () => {
+      const open = document.getElementById("manualBody").classList.toggle("open");
+      document.getElementById("manualArrow").textContent = open ? "▲" : "▼";
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      document.getElementById("editorArea").value = "";
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const ch = SYLLABUS.find(x => x.id === db.chapterId) || SYLLABUS[0];
+      const n = getNote(ch.id);
+      n[db.field] = document.getElementById("editorArea").value;
+      saveDb();
+      renderToc();
+      renderMain();
+      toast(`${ch.chapter} 내용이 저장되었습니다.`);
+    });
+
+    document.getElementById("saveKeyBtn").addEventListener("click", () => {
+      db.apiKey = document.getElementById("apiKeyInput").value.trim();
+      saveDb();
+      updateKeyUi();
+      toast(db.apiKey ? "Gemini API 키가 저장되었습니다." : "입력된 키가 비어 있습니다.");
+    });
+
+    document.getElementById("clearKeyBtn").addEventListener("click", () => {
+      db.apiKey = "";
+      saveDb();
+      updateKeyUi();
+      toast("Gemini API 키를 삭제했습니다.");
+    });
+
+    document.getElementById("summaryBtn").addEventListener("click", () => {
+      askGemini("입력된 단원 이론 정리 및 1·2차 문제풀이 내용을 바탕으로 시험 핵심요약을 구조화해 줘.");
+    });
+
+    document.getElementById("askBtn").addEventListener("click", () => {
+      const q = document.getElementById("questionInput").value.trim() || "입력된 내용의 핵심 포인트와 시험 출제 함정을 알려줘.";
+      askGemini(q);
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", async () => {
+      const copyObj = { part: db.part, chapterId: db.chapterId, field: db.field, stars: db.stars, chapters: db.chapters };
+      const txt = JSON.stringify(copyObj, null, 2);
+      try { await navigator.clipboard.writeText(txt); } catch {}
+      toast("JSON 백업을 복사했습니다.");
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      const raw = prompt("백업 JSON을 붙여넣으세요:");
+      if (!raw) return;
+      try {
+        const p = JSON.parse(raw);
+        db = Object.assign(db, p, { chapters: p.chapters || {}, stars: p.stars || {} });
+        saveDb();
+        renderAll();
+        toast("JSON 백업을 불러왔습니다.");
+      } catch {
+        toast("올바른 JSON 형식이 아닙니다.");
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
