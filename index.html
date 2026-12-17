@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Credit Analyst Study Note</title>
+  <title>Credit Analyst Study Note &amp; Gemini API</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -348,7 +348,8 @@
 
     .h1-t { font-size: 0.9rem; font-weight: 800; margin: 8px 0 4px; color: var(--ink); }
     .h2-t { font-size: 0.85rem; font-weight: 700; margin: 6px 0 3px 10px; color: #1e293b; }
-    .h3-t { font-size: 0.82rem; font-weight: 700; margin: 5px 0 2px 18px; color: var(--teal); }
+    .h3-t { font-size: 0.84rem; font-weight: 700; margin: 6px 0 2px 14px; color: #1e293b; }
+    .h4-t { font-size: 0.82rem; font-weight: 700; margin: 5px 0 2px 24px; color: var(--teal); }
 
     .b-line { font-size: 0.83rem; padding: 1.5px 0; color: #1e293b; }
     .b-1 { margin-left: 14px; }
@@ -486,7 +487,8 @@
   <div class="wrap">
     <header class="topbar">
       <div>
-        <h1>Credit Analyst Study Note</h1>
+        <h1>Credit Analyst Study Note &amp; Gemini API</h1>
+        <p>왼쪽 목차 클릭 시 단원별 저장 내용 표시 · 입력 매뉴얼 기반 자동 파싱 · Gemini API 키 직결 요약/질문</p>
       </div>
       <div class="btn-row">
         <button type="button" id="exportBtn">JSON 백업 복사</button>
@@ -529,17 +531,18 @@
                   <tr><th>제목 단계</th><th>인식 패턴</th><th>작성 예시</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td><strong>1단계 제목</strong></td><td><code>제1장·편</code>, <code>Ⅰ~X.</code>, <code>1.</code>, <code>【...】</code>, <code>#</code></td><td><code>1. 재무보고 개념체계</code></td></tr>
-                  <tr><td><strong>2단계 제목</strong></td><td><code>제1절·관</code>, <code>가.</code>~<code>마.</code>, <code>##</code></td><td><code>가. 질적특성</code></td></tr>
-                  <tr><td><strong>3단계 제목</strong></td><td><code>ㅁ, □, ■, ▢, ▣</code>, <code>(1)</code>, <code>(가)</code>, <code>1)</code>, <code>가)</code>, <code>###</code></td><td><code>ㅁ 신뢰성 구성요소</code></td></tr>
+                  <tr><td><strong>제목 1</strong></td><td><code>제1편.</code>, <code>제1편</code>, <code>#</code></td><td><code>제1편. 일반기업회계기준</code></td></tr>
+                  <tr><td><strong>제목 2</strong></td><td><code>제1장.</code>, <code>제1장</code>, <code>##</code></td><td><code>제1장. 재무회계와 회계기준</code></td></tr>
+                  <tr><td><strong>제목 3</strong></td><td><code>1.</code>, <code>2.</code>, <code>###</code></td><td><code>1. 재무보고 개념체계</code></td></tr>
+                  <tr><td><strong>제목 4</strong></td><td>큰 네모 <code>□, ■, ▢, ▣, ㅁ</code> (또는 <code>####</code>)</td><td><code>□ 신뢰성 구성요소</code></td></tr>
                 </tbody>
               </table>
-              <div>• 본문 들여쓰기 1~5단계:</div>
-              <div>  - 1단계: <code>ㅇ, ○, ●, ◯, ⚪</code> 또는 일반 줄</div>
-              <div>  - 2단계: <code>-, ·, •, ▪, ▫, *</code> 또는 앞 공백 2칸 이상</div>
-              <div>  - 3단계: <code>①~⑳</code> 또는 앞 공백 4칸 이상</div>
-              <div>  - 4단계: <code>㉠~㉯, ㄱ)~ㅎ)</code> 또는 앞 공백 6칸 이상</div>
-              <div>  - 5단계: <code>※, 참고, 비고</code> 또는 앞 공백 8칸 이상</div>
+              <div>• 본문 및 부연설명 단계:</div>
+              <div>  - <strong>본문 1</strong>: 동그라미 <code>○, ●, ◯, ㅇ</code> (또는 일반 줄)</div>
+              <div>  - <strong>본문 2</strong>: 하이픈 <code>-</code> (또는 앞 공백 2칸 이상)</div>
+              <div>  - <strong>본문 3</strong>: 작은 네모/동그라미 <code>▪, ▫, ·, •, ◦, ∙</code> (또는 앞 공백 4칸 이상)</div>
+              <div>  - <strong>부연설명</strong>: 당구장 <code>※</code>, 별표 <code>*</code>, <code>참고</code>, <code>비고</code></div>
+              <div>  - <strong>순서 표시</strong>: 원숫자 <code>①~⑳</code>, 괄호숫자 <code>(1)</code> 등 (본문 순위와 무관하게 직전 본문 흐름을 유지)</div>
 
               <strong style="display:block; margin-top:8px;">2. 문제풀이(1차/2차) 입력 규칙</strong>
               <div>• 줄 앞이 <code>□</code> 또는 <code>ㅁ</code>이면 새 문제 카드로 분리(첫 <code>□</code>/<code>ㅁ</code> 앞 머리말은 자동 무시)</div>
@@ -652,7 +655,7 @@
           chapters: p.chapters || {}
         };
       } catch {
-        return { part: "all", chapterId: "p1-1-02", field: "theory", filterText: "", apiKey: "", onlyStarred: false, stars: {}, chapters: {} };
+        return { part: "all", chapterId: "p1-1-02", field: "theory", filterText: "", apiKey: "", stars: {}, chapters: {} };
       }
     }
 
@@ -683,26 +686,13 @@
       toast._t = setTimeout(() => el.classList.remove("show"), 1800);
     }
 
-    function toggleManual() {
-      const body = document.getElementById("manualBody");
-      const arrow = document.getElementById("manualArrow");
-      const isOpen = body.classList.toggle("open");
-      arrow.textContent = isOpen ? "▲" : "▼";
-    }
-
     function parseTheory(raw) {
       const lines = String(raw || "").split(/\r?\n/);
-      const parts = [];
-      let curPart = { title: "이론 정리", h1s: [] };
-      let curH1 = null, curH2 = null, curH3 = null;
+      const h1List = [];
+      let curH1 = null, curH2 = null, curH3 = null, curH4 = null;
 
-      function ensurePart() {
-        if (!parts.length && !curPart.h1s.length) parts.push(curPart);
-        return parts[parts.length - 1] || curPart;
-      }
       function ensureH1() {
-        const p = ensurePart();
-        if (!curH1) { curH1 = { title: "핵심 내용", h2s: [], lines: [] }; p.h1s.push(curH1); }
+        if (!curH1) { curH1 = { title: "이론 정리", h2s: [], lines: [] }; h1List.push(curH1); }
         return curH1;
       }
       function ensureH2() {
@@ -710,51 +700,69 @@
         if (!curH2) { curH2 = { title: "", h3s: [], lines: [] }; h1.h2s.push(curH2); }
         return curH2;
       }
+      function ensureH3() {
+        const h2 = ensureH2();
+        if (!curH3) { curH3 = { title: "", h4s: [], lines: [] }; h2.h3s.push(curH3); }
+        return curH3;
+      }
 
       for (const line of lines) {
         const t = line.trim();
         if (!t) continue;
 
-        if (/^(제\s*\d+\s*부|\d+\s*부|PART\s*\d+)/i.test(t)) {
-          curPart = { title: t, h1s: [] };
-          parts.push(curPart);
-          curH1 = null; curH2 = null; curH3 = null;
-          continue;
-        }
-        if (/^(제\s*\d+\s*[장편]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.|\d+\.|【.+】|#\s)/.test(t)) {
-          ensurePart();
+        if (/^(제\s*\d+\s*편\.?|#\s)/.test(t)) {
           curH1 = { title: t.replace(/^#\s*/, ""), h2s: [], lines: [] };
-          curPart.h1s.push(curH1);
-          curH2 = null; curH3 = null;
+          h1List.push(curH1);
+          curH2 = null; curH3 = null; curH4 = null;
           continue;
         }
-        if (/^(제\s*\d+\s*[절관]|가\.|나\.|다\.|라\.|마\.|##\s)/.test(t)) {
+        if (/^(제\s*\d+\s*장\.?|##\s)/.test(t)) {
           ensureH1();
           curH2 = { title: t.replace(/^##\s*/, ""), h3s: [], lines: [] };
           curH1.h2s.push(curH2);
-          curH3 = null;
+          curH3 = null; curH4 = null;
           continue;
         }
-        if (/^([ㅁ□■▢▣]|\(\d+\)|\([가나다라마바사아자차카타파하]\)|\d+\)|[가나다라마바사아자차카타파하]\)|###\s)/.test(t)) {
+        if (/^(\d+\.|###\s)/.test(t)) {
           ensureH2();
-          curH3 = { title: t.replace(/^###\s*/, ""), lines: [] };
+          curH3 = { title: t.replace(/^###\s*/, ""), h4s: [], lines: [] };
           curH2.h3s.push(curH3);
+          curH4 = null;
+          continue;
+        }
+        if (/^([□■▢▣ㅁ]|####\s)/.test(t)) {
+          ensureH3();
+          curH4 = { title: t.replace(/^####\s*/, ""), lines: [] };
+          curH3.h4s.push(curH4);
           continue;
         }
 
         let lv = 1;
         let text = t;
         const sp = line.match(/^\s*/)[0].length;
-        if (/^(※|참고|비고)\b/.test(t) || sp >= 8) lv = 5;
-        else if (/^[㉠-㉯ㄱ-ㅎ]\)/.test(t) || sp >= 6) lv = 4;
-        else if (/^[①-⑳]/.test(t) || sp >= 4) lv = 3;
-        else if (/^[-·•▪▫\*]/.test(t) || sp >= 2) lv = 2;
-        else if (/^[ㅇ○●◯⚪]\s*/.test(t)) { lv = 1; text = t.replace(/^[ㅇ○●◯⚪]\s*/, ""); }
+        const targetArr = curH4 ? curH4.lines : (curH3 ? curH3.lines : (curH2 ? curH2.lines : ensureH1().lines));
+        const prevLv = targetArr.length ? targetArr[targetArr.length - 1].lv : 1;
 
-        (curH3 ? curH3.lines : ensureH2().lines).push({ lv, text });
+        if (/^(※|\*|참고|비고)/.test(t)) {
+          lv = 5;
+        }
+        else if (/^([①-⑳]|\(\d+\)|\d+\))/.test(t)) {
+          lv = prevLv === 5 ? 1 : prevLv;
+        }
+        else if (/^[▪▫·•◦∙]/.test(t) || sp >= 4) {
+          lv = 3;
+        }
+        else if (/^-/.test(t) || sp >= 2) {
+          lv = 2;
+        }
+        else if (/^[○●◯⚪ㅇ]\s*/.test(t)) {
+          lv = 1;
+          text = t.replace(/^[○●◯⚪ㅇ]\s*/, "");
+        }
+
+        targetArr.push({ lv, text });
       }
-      if (!parts.length && curPart.h1s.length) parts.push(curPart);
-      return parts;
+      return h1List;
     }
 
     function parseProblems(raw, roundLabel, ch) {
@@ -831,18 +839,19 @@
 
     function renderSavedContent(ch, n) {
       const parts = parseTheory(n.theory);
-      const theoryHtml = n.theory.trim() ? parts.map(p => `
+      const theoryHtml = n.theory.trim() ? parts.map(h1 => `
         <div class="part-block">
-          <div class="part-title">${esc(p.title)}</div>
-          ${p.h1s.map(h1 => `
-            <div class="h1-t">${esc(h1.title)}</div>
-            ${h1.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
-            ${h1.h2s.map(h2 => `
-              ${h2.title ? `<div class="h2-t">${esc(h2.title)}</div>` : ""}
-              ${h2.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
-              ${h2.h3s.map(h3 => `
-                ${h3.title ? `<div class="h3-t">${esc(h3.title)}</div>` : ""}
-                ${h3.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
+          <div class="part-title">${esc(h1.title)}</div>
+          ${h1.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
+          ${h1.h2s.map(h2 => `
+            ${h2.title ? `<div class="h2-t">${esc(h2.title)}</div>` : ""}
+            ${h2.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
+            ${h2.h3s.map(h3 => `
+              ${h3.title ? `<div class="h3-t">${esc(h3.title)}</div>` : ""}
+              ${h3.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
+              ${h3.h4s.map(h4 => `
+                ${h4.title ? `<div class="h4-t">${esc(h4.title)}</div>` : ""}
+                ${h4.lines.map(l => `<div class="b-line b-${l.lv}">${esc(l.text)}</div>`).join("")}
               `).join("")}
             `).join("")}
           `).join("")}
@@ -1032,6 +1041,13 @@
     document.querySelectorAll("#fieldTabs .tab-btn").forEach(btn => {
       btn.addEventListener("click", () => { db.field = btn.dataset.field; saveDb(); renderMain(); });
     });
+
+    function toggleManual() {
+      const body = document.getElementById("manualBody");
+      const arrow = document.getElementById("manualArrow");
+      const isOpen = body.classList.toggle("open");
+      arrow.textContent = isOpen ? "▲" : "▼";
+    }
 
     document.getElementById("clearBtn").addEventListener("click", () => {
       document.getElementById("editorArea").value = "";
