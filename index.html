@@ -258,6 +258,7 @@
       font-weight: 700;
     }
 
+    /* 입력 매뉴얼 아코디언 */
     .manual-box {
       border: 1px solid var(--line);
       border-radius: var(--r-md);
@@ -327,6 +328,7 @@
       gap: 8px;
     }
 
+    /* 파싱된 이론 계층 & 문제 카드 */
     .saved-section { margin-top: 14px; }
 
     .part-block {
@@ -414,6 +416,7 @@
       color: var(--amber);
     }
 
+    /* Gemini API 키 연동 패널 */
     .ai-box {
       border: 1px solid #99f6e4;
       background: var(--teal-bg);
@@ -497,6 +500,7 @@
     </header>
 
     <div class="layout">
+      <!-- 왼쪽 목차 -->
       <aside class="sidebar">
         <div class="part-bar" id="partBar">
           <button type="button" class="part-btn active" data-part="all">전체(49)</button>
@@ -507,6 +511,7 @@
         <div class="toc-list" id="tocList"></div>
       </aside>
 
+      <!-- 오른쪽 메인 영역 -->
       <main class="main" id="mainWorkspace">
         <section class="card">
           <div id="pathLabel" style="font-size:0.75rem;color:var(--muted);"></div>
@@ -518,6 +523,7 @@
             <button type="button" class="tab-btn" data-field="q2">2차 문제풀이</button>
           </div>
 
+          <!-- 내용 및 문제 입력 매뉴얼 -->
           <div class="manual-box">
             <button type="button" class="manual-toggle" id="manualToggleBtn" onclick="toggleManual()">
               <span>📘 내용 및 문제 입력 매뉴얼 (클릭하여 펼치기/접기)</span>
@@ -564,6 +570,7 @@
           <div class="saved-section" id="savedView"></div>
         </section>
 
+        <!-- Gemini API 키 연동 -->
         <section class="ai-box">
           <h3>Gemini API 키 연동 (현재 단원 노트 기반 핵심요약 &amp; 질문)</h3>
           <div class="key-row">
@@ -710,12 +717,14 @@
         const t = line.trim();
         if (!t) continue;
 
+        // 제목 1: 제1편. / 제1편 / #
         if (/^(제\s*\d+\s*편\.?|#\s)/.test(t)) {
           curH1 = { title: t.replace(/^#\s*/, ""), h2s: [], lines: [] };
           h1List.push(curH1);
           curH2 = null; curH3 = null; curH4 = null;
           continue;
         }
+        // 제목 2: 제1장. / 제1장 / ##
         if (/^(제\s*\d+\s*장\.?|##\s)/.test(t)) {
           ensureH1();
           curH2 = { title: t.replace(/^##\s*/, ""), h3s: [], lines: [] };
@@ -723,6 +732,7 @@
           curH3 = null; curH4 = null;
           continue;
         }
+        // 제목 3: 1. / 2. / ###
         if (/^(\d+\.|###\s)/.test(t)) {
           ensureH2();
           curH3 = { title: t.replace(/^###\s*/, ""), h4s: [], lines: [] };
@@ -730,6 +740,7 @@
           curH4 = null;
           continue;
         }
+        // 제목 4: 큰 네모(□, ■, ▢, ▣, ㅁ) / ####
         if (/^([□■▢▣ㅁ]|####\s)/.test(t)) {
           ensureH3();
           curH4 = { title: t.replace(/^####\s*/, ""), lines: [] };
@@ -738,26 +749,34 @@
         }
 
         let lv = 1;
-        let text = t;
-        const sp = line.match(/^\s*/)[0].length;
+        const text = t; // 기호(○, - 등)는 지우지 않고 그대로 표시
+        const normLine = line.replace(/\u00A0/g, " ");
+        const sp = normLine.match(/^\s*/)[0].length;
         const targetArr = curH4 ? curH4.lines : (curH3 ? curH3.lines : (curH2 ? curH2.lines : ensureH1().lines));
         const prevLv = targetArr.length ? targetArr[targetArr.length - 1].lv : 1;
 
+        // 부연설명: 당구장(※), *, 참고, 비고
         if (/^(※|\*|참고|비고)/.test(t)) {
           lv = 5;
         }
+        // 순서 표시: 원숫자(①~⑳), 괄호숫자((1), 1)) -> 본문 순위 상관없이 직전 단계 유지
         else if (/^([①-⑳]|\(\d+\)|\d+\))/.test(t)) {
           lv = prevLv === 5 ? 1 : prevLv;
         }
+        // 본문 1: 동그라미(○, ●, ◯, ⚪, ㅇ) — 공백 개수와 무관하게 우선 인식
+        else if (/^[○●◯⚪ㅇ]/.test(t)) {
+          lv = 1;
+        }
+        // 본문 2: -
+        else if (/^-/.test(t)) {
+          lv = 2;
+        }
+        // 본문 3: 작은 네모 또는 작은 동그라미
         else if (/^[▪▫·•◦∙]/.test(t) || sp >= 4) {
           lv = 3;
         }
-        else if (/^-/.test(t) || sp >= 2) {
+        else if (sp >= 2) {
           lv = 2;
-        }
-        else if (/^[○●◯⚪ㅇ]\s*/.test(t)) {
-          lv = 1;
-          text = t.replace(/^[○●◯⚪ㅇ]\s*/, "");
         }
 
         targetArr.push({ lv, text });
